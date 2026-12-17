@@ -62,12 +62,20 @@ async function getUserActiveChannels(telegramId: number) {
   });
   if (!dbUser) return { dbUser: null, project: null, activeChannels: [] };
 
-  const project: any = await prisma.project.findFirst({
+  const projects: any[] = await prisma.project.findMany({
     where: { ownerId: (dbUser as any).id },
     include: { channels: true },
+    orderBy: { createdAt: "asc" } as any,
   });
-  const activeChannels = (project?.channels || []).filter(isPublishable);
-  return { dbUser, project, activeChannels };
+  const seen = new Set<string>();
+  const activeChannels = projects.flatMap((project) => project.channels || [])
+    .filter((channel: any) => {
+      const id = String(channel.id);
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return isPublishable(channel);
+    });
+  return { dbUser, project: projects[0] || null, activeChannels };
 }
 
 // --- УНІВЕРСАЛЬНА ПУБЛІКАЦІЯ ПОСТА В КАНАЛИ ---
@@ -534,12 +542,20 @@ const handleChannels = async (ctx: any, isEdit = false) => {
     });
     if (!dbUser) return;
 
-    const project: any = await prisma.project.findFirst({
+    const projects: any[] = await prisma.project.findMany({
       where: { ownerId: (dbUser as any).id },
       include: { channels: true },
+      orderBy: { createdAt: "asc" } as any,
     });
 
-    const channels = project?.channels || [];
+    const seenChannelIds = new Set<string>();
+    const channels = projects.flatMap((project) => project.channels || [])
+      .filter((channel: any) => {
+        const id = String(channel.id);
+        if (seenChannelIds.has(id)) return false;
+        seenChannelIds.add(id);
+        return true;
+      });
     const botUsername = bot.botInfo?.username || process.env.BOT_USERNAME || "";
     const addUrl =
       "https://" +
@@ -1157,7 +1173,12 @@ bot.on("my_chat_member", async (ctx) => {
     if (status === "administrator") {
       await prisma.channel.upsert({
         where: { telegramChatId: BigInt(chatId) } as any,
-        update: { title, status: "ACTIVE" } as any,
+        update: {
+          title,
+          status: "ACTIVE",
+          rights: JSON.stringify(ctx.myChatMember.new_chat_member),
+          project: { connect: { id: project.id } },
+        } as any,
         create: {
           telegramChatId: BigInt(chatId),
           title,
