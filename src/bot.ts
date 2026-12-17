@@ -450,9 +450,24 @@ const handlePlan = async (ctx: any, isEdit = false, showArchive = false) => {
       }
     }
 
-    const publishedCount = await prisma.post.count({
-      where: { authorId: (dbUser as any).id, status: "PUBLISHED" } as any,
-    });
+    const [draftPosts, publishedCount, projects] = await Promise.all([
+      prisma.post.findMany({
+        where: { authorId: (dbUser as any).id, status: "DRAFT" } as any,
+        orderBy: { createdAt: "desc" } as any,
+        take: 15,
+      }),
+      prisma.post.count({
+        where: { authorId: (dbUser as any).id, status: "PUBLISHED" } as any,
+      }),
+      prisma.project.findMany({
+        where: { ownerId: (dbUser as any).id },
+        include: { channels: true },
+      }),
+    ]);
+    const channelMap = new Map<string, string>();
+    for (const project of projects as any[]) {
+      for (const channel of project.channels || []) channelMap.set(String(channel.id), channel.title);
+    }
 
     const list = showArchive ? archiveScheduled : activeScheduled;
     const kb = new InlineKeyboard();
@@ -471,7 +486,11 @@ const handlePlan = async (ctx: any, isEdit = false, showArchive = false) => {
     } else {
       kb.text(`🗂 Архівні заплановані (${archiveScheduled.length})`, "view_archive_list").row();
     }
-    kb.text(`✅ Опубліковані пости (${publishedCount})`, "view_published_list");
+    kb.text(`📝 Чернетки (${draftPosts.length})`, "view_drafts_list")
+      .text(`✅ Опубліковані (${publishedCount})`, "view_published_list").row();
+    for (const [channelId, channelTitle] of channelMap.entries()) {
+      kb.text(`📢 ${channelTitle.slice(0, 30)}`, `view_channel_posts_${channelId}`).row();
+    }
 
     const title = showArchive
       ? archiveScheduled.length > 0
@@ -479,7 +498,7 @@ const handlePlan = async (ctx: any, isEdit = false, showArchive = false) => {
         : "🗂 Архівних запланованих постів немає."
       : activeScheduled.length > 0
         ? "📅 Активні заплановані пости (найновіші зверху).\nВони опублікуються автоматично в зазначений час:"
-        : "🌬 Активних запланованих постів поки немає.";
+        : "🌬 Активних запланованих постів поки немає.\\nНижче відкрий чернетки, опубліковані пости або контент окремого каналу.";
 
     if (isEdit) {
       await ctx.editMessageText(title, { reply_markup: kb });
@@ -531,6 +550,70 @@ const handlePublished = async (ctx: any, isEdit = false) => {
   } catch (e) {
     console.error(e);
     await ctx.reply("❌ Помилка завантаження історії.");
+  }
+};
+
+const handleDrafts = async (ctx: any, isEdit = false) => {
+  if (!ctx.from) return;
+  try {
+    const dbUser = await prisma.user.findFirst({ where: { telegramUserId: BigInt(ctx.from.id) } as any });
+    if (!dbUser) return;
+    const posts = await prisma.post.findMany({
+      where: { authorId: (dbUser as any).id, status: "DRAFT" } as any,
+      orderBy: { createdAt: "desc" } as any, take: 20,
+    });
+    const kb = new InlineKeyboard();
+    for (const p of posts as any[]) {
+      const opts = p.options || {};
+      const icon = opts.videoId ? "🎬" : opts.photoId || opts.photoUrl || opts.photoBase64 ? "🖼" : "📝";
+      kb.text(`${icon} ${(p.text || "Пост").replace(/\\n/g, " ").slice(0, 30)}`, `view_draft_${p.publicId}`).row();
+    }
+    kb.text("◀️ До контент-плану", "back_to_plan");
+    const title = posts.length ? "📝 Чернетки (зокрема створені через ChatGPT). Обери пост:" : "📭 Чернеток поки немає.";
+    if (isEdit) await ctx.editMessageText(title, { reply_markup: kb });
+    else await ctx.reply(title, { reply_markup: kb });
+  } catch (e) {
+    console.error("Помилка завантаження чернеток:", e);
+    await ctx.reply("❌ Не вдалося завантажити чернетки.");
+  }
+};
+
+const handleChannelPosts = async (ctx: any, channelId: string, isEdit = false) => {
+  if (!ctx.from) return;
+  try {
+    const dbUser = await prisma.user.findFirst({ where: { telegramUserId: BigInt(ctx.from.id) } as any });
+    if (!dbUser) return;
+    const projects: any[] = await prisma.project.findMany({
+      where: { ownerId: (dbUser as any).id }, include: { channels: true },
+    });
+    const ownerProject = projects.find(p => (p.channels || []).some((ch: any) => String(ch.id) === channelId));
+    const channel = ownerProject?.channels?.find((ch: any) => String(ch.id) === channelId);
+    if (!channel) return await ctx.reply("⚠️ Канал не знайдено.");
+    const posts: any[] = await prisma.post.findMany({
+      where: { authorId: (dbUser as any).id } as any,
+      orderBy: { createdAt: "desc" } as any, take: 100,
+    });
+    const matched = posts.filter(p => Array.isArray(p.options?.channelIds)
+      ? p.options.channelIds.map(String).includes(channelId)
+      : String(p.projectId) === String(ownerProject.id));
+    const kb = new InlineKeyboard();
+    for (const p of matched.slice(0, 25)) {
+      const opts = p.options || {};
+      const icon = p.status === "PUBLISHED" ? "✅" : p.status === "SCHEDULED" ? "⏰" : "📝";
+      const dt = parseScheduledDate(opts.scheduledAtText);
+      const prefix = p.status === "PUBLISHED" ? "view_pub_" : p.status === "SCHEDULED"
+        ? (dt && dt <= new Date() ? "view_arch_" : "view_plan_") : "view_draft_";
+      kb.text(`${icon} ${(p.text || "Пост").replace(/\\n/g, " ").slice(0, 26)}`, `${prefix}${p.publicId}`).row();
+    }
+    kb.text("◀️ До контент-плану", "back_to_plan");
+    const title = matched.length
+      ? `📢 Пости каналу: ${channel.title}\\nЗнайдено: ${matched.length}. Обери пост:`
+      : `📭 У каналу «${channel.title}» поки немає збережених постів.`;
+    if (isEdit) await ctx.editMessageText(title, { reply_markup: kb });
+    else await ctx.reply(title, { reply_markup: kb });
+  } catch (e) {
+    console.error("Помилка завантаження постів каналу:", e);
+    await ctx.reply("❌ Не вдалося завантажити пости каналу.");
   }
 };
 
@@ -990,6 +1073,25 @@ bot.on("callback_query:data", async (ctx) => {
       const publicId = data.replace("view_pub_", "");
       await ctx.answerCallbackQuery();
       return await showFinalPreview(ctx, publicId, "published");
+    }
+
+    if (data === "view_drafts_list") {
+      await ctx.answerCallbackQuery();
+      await ctx.deleteMessage().catch(() => {});
+      return await handleDrafts(ctx, false);
+    }
+
+    if (data.startsWith("view_channel_posts_")) {
+      const channelId = data.replace("view_channel_posts_", "");
+      await ctx.answerCallbackQuery();
+      await ctx.deleteMessage().catch(() => {});
+      return await handleChannelPosts(ctx, channelId, false);
+    }
+
+    if (data.startsWith("view_draft_")) {
+      const publicId = data.replace("view_draft_", "");
+      await ctx.answerCallbackQuery();
+      return await showFinalPreview(ctx, publicId, "draft");
     }
 
     if (data === "view_archive_list") {
