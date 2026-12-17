@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PUBLISHER // MONO</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root[data-theme="dark"] {
+      --bg: #000000;
+      --surface: #0a0a0a;
+      --surface-2: #141414;
+      --text: #ffffff;
+      --muted: #8a8a8a;
+      --border: #262626;
+      --border-strong: #ffffff;
+      --accent: #ffffff;
+      --accent-text: #000000;
+      --shine: rgba(0, 0, 0, 0.18);
+    }
+    :root[data-theme="light"] {
+      --bg: #ffffff;
+      --surface: #f7f7f7;
+      --surface-2: #efefef;
+      --text: #000000;
+      --muted: #666666;
+      --border: #d9d9d9;
+      --border-strong: #000000;
+      --accent: #000000;
+      --accent-text: #ffffff;
+      --shine: rgba(255, 255, 255, 0.25);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+      padding-bottom: 102px;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .brand { font-weight: 800; letter-spacing: 1.4px; font-size: 13px; }
+    .top-actions { display: flex; align-items: center; gap: 6px; }
+
+    button {
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+                  background-color 0.2s ease,
+                  color 0.2s ease,
+                  border-color 0.2s ease,
+                  opacity 0.2s ease;
+    }
+    button:active:not(:disabled) { transform: scale(0.95); }
+
+    .pill {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.6px;
+      padding: 5px 8px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); cursor: pointer;
+    }
+    .pill.on { border-color: var(--border-strong); background: var(--accent); color: var(--accent-text); }
+
+    .tabs {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .tab {
+      padding: 11px 2px; text-align: center; font-size: 10px;
+      font-weight: 800; letter-spacing: 0.5px; color: var(--muted);
+      border: none; background: transparent; cursor: pointer;
+      border-bottom: 2px solid transparent;
+    }
+    .tab.active { color: var(--text); border-bottom-color: var(--border-strong); }
+
+    .container { padding: 14px; max-width: 600px; margin: 0 auto; }
+    .section { display: none; animation: fadeIn 0.22s ease; }
+    .section.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .card-title {
+      font-size: 10px; font-weight: 800; letter-spacing: 1.2px;
+      color: var(--muted); text-transform: uppercase; margin-bottom: 10px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+
+    input[type="text"], textarea, select {
+      width: 100%; background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); padding: 10px 12px;
+      font-size: 14px; font-family: inherit; outline: none;
+    }
+    input[type="text"]:focus, textarea:focus, select:focus { border-color: var(--border-strong); }
+    textarea { min-height: 120px; resize: vertical; line-height: 1.45; }
+
+    .fmt-bar { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+    .fmt-btn {
+      padding: 6px 8px; font-size: 10px; font-weight: 800; letter-spacing: 0.5px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text); cursor: pointer;
+    }
+    .fmt-btn:hover { border-color: var(--border-strong); background: var(--surface-2); }
+
+    .style-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0;
+    }
+    .style-btn {
+      padding: 8px 4px; font-size: 10px; font-weight: 800;
+      border: 1px solid var(--border); background: var(--bg);
+      color: var(--muted); cursor: pointer;
+    }
+    .style-btn.active {
+      background: var(--accent); color: var(--accent-text); border-color: var(--accent);
+    }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      padding: 6px 10px; font-size: 11px; font-weight: 700;
+      border: 1px solid var(--border); background: var(--bg); color: var(--muted); cursor: pointer;
+    }
+    .chip.on {
+      background: var(--accent); color: var(--accent-text); border-color: var(--accent);
+    }
+
+    .btn {
+      position: relative; overflow: hidden;
+      width: 100%; padding: 11px 10px; font-size: 11px; font-weight: 800;
+      letter-spacing: 0.9px; text-transform: uppercase; cursor: pointer;
+      border: 1px solid var(--border-strong);
+      background: var(--accent); color: var(--accent-text);
+    }
+    .btn::after {
+      content: ""; position: absolute; top: 0; left: -120%;
+      width: 60%; height: 100%;
+      background: linear-gradient(90deg, transparent, var(--shine), transparent);
+      transform: skewX(-20deg); transition: left 0.5s ease;
+    }
+    .btn:hover:not(:disabled)::after { left: 140%; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .btn-outline:hover:not(:disabled) { border-color: var(--border-strong); background: var(--surface-2); }
+
+    .row { display: flex; gap: 8px; align-items: center; }
+    .photo-preview {
+      width: 100%; max-height: 220px; object-fit: cover;
+      border: 1px solid var(--border); margin-top: 10px; display: none;
+    }
+    .photo-preview.bw { filter: grayscale(100%) contrast(1.15); }
+
+    .btn-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 10px; border: 1px solid var(--border);
+      margin-top: 6px; font-size: 12px; background: var(--bg);
+    }
+    .btn-item button { background: none; border: none; color: var(--muted); cursor: pointer; font-weight: 700; }
+
+    .tg-preview { background: var(--bg); border: 1px solid var(--border); padding: 14px; }
+    .tg-text { font-size: 14px; line-height: 1.45; word-break: break-word; }
+    .tg-text .sp {
+      background: var(--border); color: transparent; border-radius: 3px; padding: 0 3px; cursor: pointer;
+    }
+    .tg-text .sp.open { background: var(--surface-2); color: var(--text); }
+    .tg-btn {
+      display: block; text-align: center; padding: 9px; margin-top: 6px;
+      border: 1px solid var(--border); font-size: 12px; font-weight: 700; color: var(--text);
+    }
+
+    .bottom-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      background: var(--bg); border-top: 1px solid var(--border);
+      padding: 10px 14px; display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 6px;
+    }
+
+    .list-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px; border: 1px solid var(--border); background: var(--surface);
+      margin-bottom: 8px; gap: 8px;
+    }
+    .badge {
+      display: inline-block; font-size: 9px; font-weight: 800; letter-spacing: 0.6px;
+      padding: 2px 6px; border: 1px solid var(--border); color: var(--muted); margin-top: 4px;
+    }
+    .toggle {
+      padding: 6px 10px; font-size: 10px; font-weight: 800; cursor: pointer;
+      border: 1px solid var(--border); background: var(--bg); color: var(--muted);
+    }
+    .toggle.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+
+    .mono-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px; background: var(--bg); border: 1px solid var(--border);
+      padding: 8px 10px; word-break: break-all; margin-bottom: 8px; color: var(--muted);
+    }
+
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 50;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-bg.open { display: flex; animation: fadeIn 0.18s ease; }
+    .modal {
+      width: 100%; max-width: 400px; background: var(--surface);
+      border: 1px solid var(--border-strong); padding: 18px;
+    }
+
+    .toast {
+      position: fixed; top: 60px; left: 50%; transform: translateX(-50%);
+      background: var(--accent); color: var(--accent-text);
+      padding: 10px 16px; font-size: 11px; font-weight: 800; letter-spacing: 0.6px;
+      z-index: 60; display: none; white-space: nowrap; max-width: 92vw;
+      overflow: hidden; text-overflow: ellipsis;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="brand">PUBLISHER // MONO</div>
+    <div class="top-actions">
+      <div class="pill" id="mcpBadge">MCP: ...</div>
+      <div class="pill" id="chCounter">КАНАЛИ: 0</div>
+      <button class="pill" id="themeToggle">◐</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="post">СТУДІЯ</button>
+    <button class="tab" data-tab="plan">БАЗА БОТА</button>
+    <button class="tab" data-tab="channels">КАНАЛИ</button>
+    <button class="tab" data-tab="mcp">CHATGPT MCP</button>
+  </div>
+
+  <div class="container">
+    <!-- 1. СТУДІЯ -->
+    <div class="section active" id="tab-post">
+      <div class="card">
+        <div class="card-title"><span>ЗАПИТ У CHATGPT (MCP ПЛАГІН)</span></div>
+        <input type="text" id="aiPrompt" placeholder="Напиши запит/ідею для ChatGPT..." />
+        <div class="style-grid">
+          <button class="style-btn active" data-style="hype">ХАЙП</button>
+          <button class="style-btn" data-style="business">ДІЛОВИЙ</button>
+          <button class="style-btn" data-style="fun">ФАН</button>
+          <button class="style-btn" data-style="short">КОРОТКО</button>
+        </div>
+        <div class="row">
+          <button type="button" class="btn" id="sendToMcpBtn">ВІДПРАВИТИ В CHATGPT</button>
+          <button type="button" class="btn btn-outline" id="aiImgBtn">AI ФОТО</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>ПОСТ ДЛЯ КАНАЛІВ БОТА</span>
+          <label style="cursor:pointer; text-decoration:underline;">
+            + ФОТО
+            <input type="file" id="photoInput" accept="image/*" hidden />
+          </label>
+        </div>
+
+        <div class="fmt-bar">
+          <button type="button" class="fmt-btn" data-fmt="bold"><b>B</b></button>
+          <button type="button" class="fmt-btn" data-fmt="italic"><i>I</i></button>
+          <button type="button" class="fmt-btn" data-fmt="underline"><u>U</u></button>
+          <button type="button" class="fmt-btn" data-fmt="strike"><s>S</s></button>
+          <button type="button" class="fmt-btn" data-fmt="spoiler">SPOILER</button>
+          <button type="button" class="fmt-btn" data-fmt="code">CODE</button>
+          <button type="button" class="fmt-btn" data-fmt="link">LINK</button>
+        </div>
+
+        <textarea id="postText" placeholder="Текст поста (можна забрати чернетку з Бази бота або написати тут)..."></textarea>
+        <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--muted); margin-top:4px;">
+          <span id="projectLabel">ПРОЄКТ: ЗАВАНТАЖЕННЯ...</span>
+          <span id="charCounter">0 / 4096</span>
+        </div>
+
+        <div class="row" style="margin-top:10px;">
+          <input type="text" id="photoUrlInput" placeholder="URL фото (https://...)" />
+          <button type="button" class="btn btn-outline" id="applyPhotoUrlBtn" style="width:auto; white-space:nowrap;">OK</button>
+        </div>
+
+        <img id="photoPreview" class="photo-preview" alt="preview" />
+        <div class="row" id="photoTools" style="display:none; margin-top:8px;">
+          <button type="button" class="btn btn-outline" id="bwBtn">Ч/Б</button>
+          <button type="button" class="btn btn-outline" id="removePhotoBtn">ПРИБРАТИ ФОТО</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>КАНАЛИ З БОТА</span></div>
+        <div id="postChannelChips" class="chips">Завантаження...</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>URL-КНОПКИ ПІД ПОСТОМ</span></div>
+        <div class="row" style="margin-bottom:8px;">
+          <input type="text" id="btnLabel" placeholder="Назва кнопки" />
+          <input type="text" id="btnUrl" placeholder="https://..." />
+        </div>
+        <button type="button" class="btn btn-outline" id="addLinkBtn">+ ДОДАТИ КНОПКУ</button>
+        <div id="buttonsList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>LIVE ПРЕВ'Ю</span></div>
+        <div class="tg-preview">
+          <img id="tgPhoto" class="photo-preview" style="margin-top:0; margin-bottom:10px;" />
+          <div class="tg-text" id="tgText">Тут з'явиться твій пост...</div>
+          <div id="tgButtons"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. БАЗА БОТА -->
+    <div class="section" id="tab-plan">
+      <div class="style-grid" style="grid-template-columns: repeat(3, 1fr); margin-top:0; margin-bottom:12px;">
+        <button class="style-btn active" data-plan-filter="drafts">ЧЕРНЕТКИ</button>
+        <button class="style-btn" data-plan-filter="scheduled">ПЛАН</button>
+        <button class="style-btn" data-plan-filter="published">ІСТОРІЯ</button>
+      </div>
+      <div id="planFilteredList">Завантаження...</div>
+    </div>
+
+    <!-- 3. КАНАЛИ З БОТА -->
+    <div class="section" id="tab-channels">
+      <div class="card-title"><span>КАНАЛИ ПІДКЛЮЧЕНІ В БОТІ</span></div>
+      <div id="channelsList">Завантаження...</div>
+
+      <div class="card" style="margin-top:12px;">
+        <div class="card-title"><span>ШВИДКІ ДІЇ</span></div>
+        <button class="btn" id="addChannelBtn" style="margin-bottom:8px;">+ ПІДКЛЮЧИТИ НОВИЙ КАНАЛ</button>
+        <div class="row">
+          <button class="btn btn-outline" id="testPostBtn">ТЕСТ ПОСТУ</button>
+          <button class="btn btn-outline" id="reloadChannelsBtn">ОНОВИТИ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. CHATGPT MCP ПІДКЛЮЧЕННЯ -->
+    <div class="section" id="tab-mcp">
+      <div class="card">
+        <div class="card-title"><span>СТАТУС ПЛАГІНА CHATGPT (MCP)</span></div>
+        <div class="mono-box" id="mcpInfoBox">Перевіряю з'єднання...</div>
+        <div class="row">
+          <button class="btn" id="copyMcpUrlBtn">КОПІЮВАТИ MCP URL</button>
+          <button class="btn btn-outline" id="openBotMcpBtn">ВІДКРИТИ В БОТІ</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>ПРОФІЛЬ І КАНАЛИ</span></div>
+        <div style="font-size:13px; margin-bottom:10px;">
+          Telegram ID: <b id="whoamiId">—</b>
+        </div>
+        <button class="btn btn-outline" id="copyIdBtn">СКОПІЮВАТИ ID</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-bar" id="bottomBar">
+    <button class="btn" id="publishBtn">ПУБЛІКУВАТИ</button>
+    <button class="btn btn-outline" id="scheduleOpenBtn">ТАЙМЕР</button>
+    <button class="btn btn-outline" id="saveDraftBtn">ЧЕРНЕТКА</button>
+  </div>
+
+  <div class="modal-bg" id="scheduleModal">
+    <div class="modal">
+      <div class="card-title"><span>ЗАПЛАНУВАТИ ПОСТ</span></div>
+      <input type="text" id="scheduleTimeInput" placeholder="Наприклад: 28.12 18:00" style="margin-bottom:12px;" />
+      <div class="row">
+        <button class="btn" id="scheduleConfirmBtn">ЗБЕРЕГТИ</button>
+        <button class="btn btn-outline" id="scheduleCancelBtn">СКАСУВАТИ</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="editModal">
+    <div class="modal">
+      <div class="card-title"><span>РЕДАГУВАТИ ПОСТ</span></div>
+      <input type="text" id="editTimeInput" placeholder="Дата і час (напр. 28.12 18:00)" style="margin-bottom:8px;" />
+      <textarea id="editTextInput" placeholder="Текст поста..." style="margin-bottom:12px;"></textarea>
+      <div class="row">
+        <button class="btn" id="editSaveBtn">ОНОВИТИ</button>
+        <button class="btn btn-outline" id="editCancelBtn">СКАСУВАТИ</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    try {
+      if (tg) { tg.ready(); tg.expand(); }
+    } catch (e) {
+      console.warn("Telegram WebApp init failed", e);
+    }
+    if (!tg) {
+      document.body.insertAdjacentHTML("afterbegin",
+        `<div style="padding:24px; text-align:center; color:#fff; font-family:sans-serif;">
+          ⚠️ Це міні-застосунок Telegram.<br>
+          Відкрийте його через бота (кнопка «Відкрити MONO-студію»), а не через звичайний браузер.
+        </div>`);
+    }
+
+    const haptic = (type = "light") => {
+      try { tg?.HapticFeedback?.impactOccurred(type); } catch {}
+    };
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const userId =
+      tg?.initDataUnsafe?.user?.id ||
+      urlParams.get("uid") ||
+      urlParams.get("userId") ||
+      localStorage.getItem("mono_uid") ||
+      "";
+    if (userId) localStorage.setItem("mono_uid", String(userId));
+
+    let apiBase = "";
+    async function apiFetch(endpoint, options = {}) {
+      const bases = apiBase ? [apiBase, "", "http://localhost:3000"] : ["", "http://localhost:3000"];
+      let lastErr = null;
+      for (const base of bases) {
+        try {
+          const res = await fetch(`${base}${endpoint}`, options);
+          if (res.ok || res.status < 500) {
+            apiBase = base;
+            return res;
+          }
+          lastErr = new Error(`HTTP ${res.status}`);
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr || new Error("Сервер недоступний");
+    }
+
+    let botUsername = "";
+    let mcpUrlValue = "";
+    let selectedStyle = "hype";
+    let photoBase64 = null;
+    let photoUrl = null;
+    let isBW = false;
+    let postButtons = [];
+    let projects = [];
+    let activeProjectId = null;
+    let channels = [];
+    let selectedChannelIds = new Set();
+    let knownChannelIds = new Set();
+    let scheduledPostsCache = [];
+    let draftPostsCache = [];
+    let publishedPostsCache = [];
+    let planFilter = "drafts";
+    let editingPublicId = null;
+
+    const showToast = (msg) => {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 2800);
+    };
+
+    const toggleTheme = () => {
+      haptic("light");
+      const root = document.documentElement;
+      root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+    };
+    document.getElementById("themeToggle").onclick = toggleTheme;
+
+    document.querySelectorAll(".tab").forEach(tab => {
+      tab.onclick = () => {
+        haptic("light");
+        document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+        document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+        tab.classList.add("active");
+        document.getElementById("tab-" + tab.dataset.tab).classList.add("active");
+        document.getElementById("bottomBar").style.display =
+          tab.dataset.tab === "post" ? "grid" : "none";
+        if (tab.dataset.tab === "mcp") loadMcpStatus();
+        if (tab.dataset.tab === "plan") renderPlanView();
+        if (tab.dataset.tab === "channels") loadData();
+      };
+    });
+
+    document.querySelectorAll(".style-btn[data-style]").forEach(btn => {
+      btn.onclick = () => {
+        haptic("light");
+        document.querySelectorAll(".style-btn[data-style]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        selectedStyle = btn.dataset.style;
+      };
+    });
+
+    function wrapTextareaSelection(before, after, placeholder = "текст") {
+      const ta = document.getElementById("postText");
+      const start = ta.selectionStart ?? ta.value.length;
+      const end = ta.selectionEnd ?? ta.value.length;
+      const selected = ta.value.slice(start, end) || placeholder;
+      ta.value = ta.value.slice(0, start) + before + selected + after + ta.value.slice(end);
+      ta.focus();
+      updatePreview();
+    }
+
+    document.querySelectorAll(".fmt-btn[data-fmt]").forEach(btn => {
+      btn.onclick = () => {
+        haptic("light");
+        const fmt = btn.dataset.fmt;
+        if (fmt === "bold") wrapTextareaSelection("<b>", "</b>", "жирний");
+        if (fmt === "italic") wrapTextareaSelection("<i>", "</i>", "курсив");
+        if (fmt === "underline") wrapTextareaSelection("<u>", "</u>", "підкреслений");
+        if (fmt === "strike") wrapTextareaSelection("<s>", "</s>", "закреслений");
+        if (fmt === "spoiler") wrapTextareaSelection("<tg-spoiler>", "</tg-spoiler>", "спойлер");
+        if (fmt === "code") wrapTextareaSelection("<code>", "</code>", "код");
+        if (fmt === "link") {
+          const url = prompt("Встав посилання (https://...):", "https://");
+          if (url && url.startsWith("http")) {
+            wrapTextareaSelection(`<a href="${url}">`, "</a>", "посилання");
+          }
+        }
+      };
+    });
+
+    function sanitizePreviewHtml(html) {
+      return String(html || "")
+        .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
+        .replace(/on\w+="[^"]*"/gi, "")
+        .replace(/<tg-spoiler>/gi, '<span class="sp" onclick="this.classList.toggle(\'open\')">')
+        .replace(/<\/tg-spoiler>/gi, "</span>")
+        .replace(/\n/g, "<br>");
+    }
+
+    const updatePreview = () => {
+      const txt = document.getElementById("postText").value;
+      const maxLen = (photoUrl || photoBase64) ? 1024 : 4096;
+      document.getElementById("charCounter").textContent = `${txt.length} / ${maxLen}`;
+      document.getElementById("tgText").innerHTML = txt
+        ? sanitizePreviewHtml(txt)
+        : "Тут з'явиться твій пост...";
+
+      const tgPhoto = document.getElementById("tgPhoto");
+      const currentPhoto = photoUrl || photoBase64;
+      if (currentPhoto) {
+        tgPhoto.src = currentPhoto;
+        tgPhoto.style.display = "block";
+        tgPhoto.classList.toggle("bw", isBW);
+      } else {
+        tgPhoto.style.display = "none";
+      }
+
+      document.getElementById("tgButtons").innerHTML = postButtons
+        .map(b => `<div class="tg-btn">${b.text} ↗</div>`)
+        .join("");
+      document.getElementById("buttonsList").innerHTML = postButtons
+        .map((b, i) => `<div class="btn-item"><span>${b.text} — ${b.url}</span><button onclick="removeBtn(${i})">✕</button></div>`)
+        .join("");
+    };
+
+    window.removeBtn = (i) => { haptic("light"); postButtons.splice(i, 1); updatePreview(); };
+    document.getElementById("postText").oninput = updatePreview;
+
+    document.getElementById("addLinkBtn").onclick = () => {
+      haptic("light");
+      const text = document.getElementById("btnLabel").value.trim();
+      const url = document.getElementById("btnUrl").value.trim();
+      if (!text || !url.startsWith("http")) return showToast("ФОРМАТ: НАЗВА + HTTPS://...");
+      postButtons.push({ text, url });
+      document.getElementById("btnLabel").value = "";
+      document.getElementById("btnUrl").value = "";
+      updatePreview();
+    };
+
+    document.getElementById("photoInput").onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        photoBase64 = reader.result;
+        photoUrl = null;
+        document.getElementById("photoUrlInput").value = "";
+        const prev = document.getElementById("photoPreview");
+        prev.src = photoBase64;
+        prev.style.display = "block";
+        document.getElementById("photoTools").style.display = "flex";
+        updatePreview();
+      };
+      reader.readAsDataURL(file);
+    };
+
+    document.getElementById("applyPhotoUrlBtn").onclick = () => {
+      haptic("light");
+      const url = document.getElementById("photoUrlInput").value.trim();
+      if (!url.startsWith("http://") && !url.startsWith("https://")) {
+        return showToast("ВСТАВ ПОСИЛАННЯ HTTPS://...");
+      }
+      photoUrl = url;
+      photoBase64 = null;
+      const prev = document.getElementById("photoPreview");
+      prev.src = photoUrl;
+      prev.style.display = "block";
+      document.getElementById("photoTools").style.display = "flex";
+      updatePreview();
+      showToast("ФОТО ДОДАНО");
+    };
+
+    document.getElementById("bwBtn").onclick = () => {
+      haptic("light"); isBW = !isBW;
+      document.getElementById("photoPreview").classList.toggle("bw", isBW);
+      updatePreview();
+    };
+
+    document.getElementById("removePhotoBtn").onclick = () => {
+      haptic("light");
+      photoBase64 = null; photoUrl = null; isBW = false;
+      document.getElementById("photoPreview").style.display = "none";
+      document.getElementById("photoTools").style.display = "none";
+      document.getElementById("photoInput").value = "";
+      document.getElementById("photoUrlInput").value = "";
+      updatePreview();
+    };
+
+    // Передача написаного в Mini App тексту/запиту в ChatGPT + збереження в базу
+    document.getElementById("sendToMcpBtn").onclick = async () => {
+      haptic("medium");
+      const rawText =
+        document.getElementById("aiPrompt").value.trim() ||
+        document.getElementById("postText").value.trim();
+      if (!rawText) return showToast("НАПИШИ ТЕКСТ АБО ЗАПИТ");
+
+      const promptText =
+        `Стиль: ${selectedStyle.toUpperCase()}\n` +
+        `Запит/текст з Publisher Mini App:\n${rawText}` +
+        (photoUrl ? `\nФото URL: ${photoUrl}` : "") +
+        `\nВикористай плагін Publisher Bot MCP: оброби цей запит і збережи/онови пост у базі бота.`;
+
+      try {
+        await apiFetch("/api/mcp-task", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            userId,
+            prompt: rawText,
+            style: selectedStyle,
+            imageUrl: photoUrl || null,
+            channelIds: Array.from(selectedChannelIds),
+          }),
+        });
+      } catch {}
+
+      if (userId) {
+        try {
+          await apiFetch("/api/posts", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              userId,
+              projectId: activeProjectId,
+              text: rawText,
+              photoBase64,
+              photoUrl,
+              buttons: postButtons,
+              channelIds: Array.from(selectedChannelIds),
+              action: "draft",
+            }),
+          });
+          await loadData();
+        } catch {}
+      }
+
+      try { await navigator.clipboard?.writeText(promptText); } catch {}
+
+      showToast("ВІДПРАВЛЯЮ В CHATGPT");
+      const chatUrl = `https://chatgpt.com/?q=${encodeURIComponent(promptText)}`;
+      if (tg?.openLink) tg.openLink(chatUrl);
+      else window.open(chatUrl, "_blank");
+    };
+
+    document.getElementById("aiImgBtn").onclick = async () => {
+      haptic("medium");
+      const prompt = document.getElementById("aiPrompt").value.trim() || document.getElementById("postText").value.trim();
+      if (!prompt) return showToast("ВВЕДИ ІДЕЮ ДЛЯ ФОТО");
+      const btn = document.getElementById("aiImgBtn");
+      btn.disabled = true; btn.textContent = "МАЛЮЮ...";
+      try {
+        const res = await apiFetch("/api/ai-image", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        photoUrl = data.photoUrl; photoBase64 = null;
+        const prev = document.getElementById("photoPreview");
+        prev.src = photoUrl; prev.style.display = "block";
+        document.getElementById("photoTools").style.display = "flex";
+        updatePreview();
+        showToast("ФОТО ЗГЕНЕРОВАНО");
+      } catch (e) {
+        showToast("ПОМИЛКА: " + e.message);
+      } finally {
+        btn.disabled = false; btn.textContent = "AI ФОТО";
+      }
+    };
+
+    async function loadMcpStatus() {
+      try {
+        const res = await apiFetch(`/api/mcp-status?userId=${encodeURIComponent(userId)}`);
+        const data = await res.json();
+        mcpUrlValue = data.mcpUrl || `${apiBase || window.location.origin}/mcp`;
+        const badge = document.getElementById("mcpBadge");
+        badge.textContent = data.connected ? "MCP: ON" : "MCP: OFF";
+        badge.classList.toggle("on", Boolean(data.connected));
+
+        document.getElementById("mcpInfoBox").innerHTML =
+          `СТАТУС: <b>${data.connected ? "ПІДКЛЮЧЕНО" : "НЕ ПРИВ'ЯЗАНО"}</b><br>` +
+          `MCP URL: <b>${mcpUrlValue}</b><br>` +
+          `ЗАДАЧ У ЧЕРЗІ: <b>${data.pendingTasksCount ?? 0}</b>`;
+      } catch {
+        document.getElementById("mcpInfoBox").textContent = "Не вдалося перевірити MCP";
+      }
+    }
+
+    document.getElementById("copyMcpUrlBtn").onclick = async () => {
+      const target = mcpUrlValue || `${apiBase || window.location.origin}/mcp`;
+      try { await navigator.clipboard.writeText(target); } catch {}
+      showToast("MCP URL СКОПІЙОВАНО");
+    };
+
+    document.getElementById("openBotMcpBtn").onclick = () => {
+      if (!botUsername) return showToast("ВКАЖИ BOT_USERNAME У .ENV");
+      const url = `https://t.me/${botUsername}?start=chatgpt`;
+      if (tg?.openTelegramLink) tg.openTelegramLink(url);
+      else window.open(url, "_blank");
+    };
+
+    window.loadData = async () => {
+      document.getElementById("whoamiId").textContent = userId || "Відкрий через Telegram";
+      if (!userId) return;
+      try {
+        const res = await apiFetch(`/api/init?userId=${encodeURIComponent(userId)}&t=${Date.now()}`);
+        const data = await res.json();
+        botUsername = data.botUsername || "";
+        projects = data.projects || [];
+        if (!activeProjectId && projects.length > 0) activeProjectId = projects[0].id;
+        const activeProj = projects.find(p => p.id === activeProjectId) || projects[0];
+        document.getElementById("projectLabel").textContent =
+          `ПРОЄКТ: ${(activeProj?.name || "ОСНОВНИЙ").toUpperCase()}`;
+
+        const badge = document.getElementById("mcpBadge");
+        badge.textContent = data.mcpConnected ? "MCP: ON" : "MCP: OFF";
+        badge.classList.toggle("on", Boolean(data.mcpConnected));
+
+        channels = data.channels || [];
+        channels.forEach(c => {
+          if (!knownChannelIds.has(c.id)) {
+            knownChannelIds.add(c.id);
+            if (c.canPublish) selectedChannelIds.add(c.id);
+          }
+        });
+        const validIds = new Set(channels.map(c => c.id));
+        selectedChannelIds = new Set(Array.from(selectedChannelIds).filter(id => validIds.has(id)));
+
+        scheduledPostsCache = data.scheduledPosts || [];
+        draftPostsCache = data.draftPosts || [];
+        publishedPostsCache = data.publishedPosts || [];
+
+        renderChannels();
+        renderPostChannelChips();
+        renderPlanView();
+      } catch (e) {
+        showToast("ПОМИЛКА ЗАВАНТАЖЕННЯ");
+      }
+    };
+
+    document.getElementById("reloadChannelsBtn").onclick = async () => {
+      haptic("light");
+      await loadData();
+      showToast("СПИСОК КАНАЛІВ ОНОВЛЕНО");
+    };
+
+    const renderPostChannelChips = () => {
+      const el = document.getElementById("postChannelChips");
+      if (!channels.length) {
+        el.innerHTML = '<span style="font-size:12px; color:var(--muted);">Канали підключаються в боті</span>';
+        return;
+      }
+      el.innerHTML = channels.map(ch => {
+        const on = selectedChannelIds.has(ch.id);
+        return `<button type="button" class="chip ${on ? "on" : ""}" onclick="toggleCh('${ch.id}')">${on ? "✓ " : ""}${ch.title}</button>`;
+      }).join("");
+    };
+
+    const renderChannels = () => {
+      document.getElementById("chCounter").textContent = `КАНАЛИ: ${selectedChannelIds.size}`;
+      const el = document.getElementById("channelsList");
+      if (channels.length === 0) {
+        el.innerHTML = "<div class='card'>Каналів ще немає. Підключи канал через кнопку нижче і натисни ОНОВИТИ.</div>";
+        return;
+      }
+      el.innerHTML = channels.map(ch => {
+        const on = selectedChannelIds.has(ch.id);
+        return `
+          <div class="list-row">
+            <div>
+              <div><b>${ch.title}</b></div>
+              <div class="badge">${ch.status}</div>
+            </div>
+            <button class="toggle ${on ? "on" : ""}" onclick="toggleCh('${ch.id}')">${on ? "ON" : "OFF"}</button>
+          </div>`;
+      }).join("");
+    };
+
+    window.toggleCh = (id) => {
+      haptic("light");
+      if (selectedChannelIds.has(id)) selectedChannelIds.delete(id);
+      else selectedChannelIds.add(id);
+      renderChannels();
+      renderPostChannelChips();
+    };
+
+    document.querySelectorAll('.style-btn[data-plan-filter]').forEach(btn => {
+      btn.onclick = () => {
+        haptic("light");
+        document.querySelectorAll('.style-btn[data-plan-filter]').forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        planFilter = btn.dataset.planFilter;
+        renderPlanView();
+      };
+    });
+
+    function renderPlanView() {
+      const el = document.getElementById("planFilteredList");
+      const list = planFilter === "drafts"
+        ? draftPostsCache
+        : planFilter === "scheduled"
+          ? scheduledPostsCache
+          : publishedPostsCache;
+
+      if (!list.length) {
+        el.innerHTML = `<div class='card'>У базі бота тут поки порожньо.</div>`;
+        return;
+      }
+
+      el.innerHTML = list.map(p => {
+        const cleanSnippet = (p.text || "").replace(/<[^>]+>/g, "") || "[Медіа]";
+        const srcTag = p.source === "mcp" ? "• CHATGPT" : p.source === "mono-app" ? "• MONO" : "• БОТ";
+        const meta = planFilter === "scheduled"
+          ? `⏰ ${p.scheduledAtText} ${srcTag}`
+          : planFilter === "drafts"
+            ? `📝 ЧЕРНЕТКА ${srcTag}`
+            : `✓ ОПУБЛІКОВАНО ${p.publishedAtText ? "• " + p.publishedAtText : ""} ${srcTag}`;
+
+        return `
+          <div class="list-row">
+            <div style="flex:1; min-width:0;">
+              <div style="font-size:10px; color:var(--muted); margin-bottom:4px;">${meta} ${p.hasPhoto ? "• ФОТО" : ""}</div>
+              <div style="font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${cleanSnippet}</div>
+            </div>
+            <div class="row">
+              <button class="toggle" onclick="loadIntoEditor('${p.publicId}', '${planFilter}')">В РЕДАКТОР</button>
+              ${planFilter !== "published" ? `<button class="toggle on" onclick="publishPlanned('${p.publicId}')">ПУСК</button>` : ""}
+              ${planFilter === "scheduled" ? `<button class="toggle" onclick="openEdit('${p.publicId}')">✎</button>` : ""}
+              <button class="toggle" onclick="deletePlanned('${p.publicId}')">✕</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    window.loadIntoEditor = (publicId, bucket) => {
+      const pool = bucket === "drafts" ? draftPostsCache : bucket === "scheduled" ? scheduledPostsCache : publishedPostsCache;
+      const post = pool.find(p => p.publicId === publicId);
+      if (!post) return;
+      document.getElementById("postText").value = post.text || "";
+      if (post.photoUrl) {
+        photoUrl = post.photoUrl;
+        photoBase64 = null;
+        document.getElementById("photoUrlInput").value = photoUrl;
+        const prev = document.getElementById("photoPreview");
+        prev.src = photoUrl;
+        prev.style.display = "block";
+        document.getElementById("photoTools").style.display = "flex";
+      }
+      updatePreview();
+      document.querySelector('.tab[data-tab="post"]').click();
+      showToast("ЗАВАНТАЖЕНО В РЕДАКТОР");
+    };
+
+    window.openEdit = (publicId) => {
+      haptic("light");
+      const post = [...scheduledPostsCache, ...draftPostsCache].find(p => p.publicId === publicId);
+      if (!post) return;
+      editingPublicId = publicId;
+      document.getElementById("editTimeInput").value = post.scheduledAtText || "";
+      document.getElementById("editTextInput").value = post.text || "";
+      document.getElementById("editModal").classList.add("open");
+    };
+
+    document.getElementById("editCancelBtn").onclick = () => {
+      document.getElementById("editModal").classList.remove("open");
+    };
+
+    document.getElementById("editSaveBtn").onclick = async () => {
+      if (!editingPublicId) return;
+      haptic("medium");
+      const res = await apiFetch(`/api/posts/${editingPublicId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: document.getElementById("editTextInput").value,
+          scheduledAtText: document.getElementById("editTimeInput").value.trim()
+        })
+      });
+      if (res.ok) {
+        document.getElementById("editModal").classList.remove("open");
+        showToast("ОНОВЛЕНО В БАЗІ");
+        loadData();
+      } else {
+        showToast("ПОМИЛКА ОНОВЛЕННЯ");
+      }
+    };
+
+    window.publishPlanned = async (publicId) => {
+      haptic("medium");
+      const res = await apiFetch(`/api/posts/${publicId}/publish`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId })
+      });
+      const data = await res.json();
+      if (res.ok) { showToast(`ОПУБЛІКОВАНО (${data.successCount})`); loadData(); }
+      else showToast(data.error || "ПОМИЛКА");
+    };
+
+    window.deletePlanned = async (publicId) => {
+      haptic("light");
+      const res = await apiFetch(`/api/posts/${publicId}`, { method: "DELETE" });
+      if (res.ok) { showToast("ВИДАЛЕНО З БАЗИ"); loadData(); }
+    };
+
+    document.getElementById("addChannelBtn").onclick = () => {
+      haptic("medium");
+      if (!botUsername) return showToast("ВКАЖИ BOT_USERNAME У .ENV");
+      const url = "https://" + "t.me/" + botUsername + "?startchannel&admin=post_messages+edit_messages+delete_messages";
+      if (tg?.openTelegramLink) tg.openTelegramLink(url);
+      else window.open(url, "_blank");
+    };
+
+    document.getElementById("testPostBtn").onclick = async () => {
+      haptic("medium");
+      const btn = document.getElementById("testPostBtn");
+      btn.disabled = true; btn.textContent = "ВІДПРАВЛЯЮ...";
+      try {
+        const res = await apiFetch("/api/test-post", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId, channelIds: Array.from(selectedChannelIds) })
+        });
+        const data = await res.json();
+        if (res.ok) showToast(`ТЕСТ ДОСТАВЛЕНО (${data.successCount})`);
+        else showToast(data.error || "ПОМИЛКА ТЕСТУ");
+      } catch (e) {
+        showToast("ПОМИЛКА: " + e.message);
+      } finally {
+        btn.disabled = false; btn.textContent = "ТЕСТ ПОСТУ";
+      }
+    };
+
+    document.getElementById("copyIdBtn").onclick = () => {
+      haptic("light");
+      if (!userId) return;
+      navigator.clipboard?.writeText(String(userId));
+      showToast("ID СКОПІЙОВАНО");
+    };
+
+    const submitPost = async (action, scheduledAtText = "") => {
+      haptic("medium");
+      const text = document.getElementById("postText").value.trim();
+      if (!text && !photoBase64 && !photoUrl) return showToast("ДОДАЙ ТЕКСТ АБО ФОТО");
+      const btn = document.getElementById("publishBtn");
+      btn.disabled = true;
+      btn.textContent = action === "publish" ? "ПУБЛІКУЮ..." : "ЗБЕРІГАЮ...";
+      try {
+        const res = await apiFetch("/api/posts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            userId,
+            projectId: activeProjectId,
+            text,
+            photoBase64,
+            photoUrl,
+            buttons: postButtons,
+            channelIds: Array.from(selectedChannelIds),
+            action,
+            scheduledAtText
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+
+        showToast(
+          action === "publish"
+            ? `ОПУБЛІКОВАНО // ${data.successCount} КАНАЛ(ІВ)`
+            : action === "draft"
+              ? "ЗБЕРЕЖЕНО В ЧЕРНЕТКИ БОТА"
+              : "ДОДАНО В ПЛАН БОТА"
+        );
+        document.getElementById("postText").value = "";
+        postButtons = [];
+        document.getElementById("removePhotoBtn").click();
+        updatePreview();
+        await loadData();
+      } catch (e) {
+        showToast("ПОМИЛКА: " + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "ПУБЛІКУВАТИ";
+      }
+    };
+
+    document.getElementById("publishBtn").onclick = () => submitPost("publish");
+    document.getElementById("saveDraftBtn").onclick = () => submitPost("draft");
+
+    document.getElementById("scheduleOpenBtn").onclick = () => {
+      haptic("light");
+      document.getElementById("scheduleModal").classList.add("open");
+    };
+
+    document.getElementById("scheduleCancelBtn").onclick = () => {
+      document.getElementById("scheduleModal").classList.remove("open");
+    };
+
+    document.getElementById("scheduleConfirmBtn").onclick = async () => {
+      const time = document.getElementById("scheduleTimeInput").value.trim();
+      if (!time) return showToast("ВВЕДИ ДАТУ І ЧАС");
+      document.getElementById("scheduleModal").classList.remove("open");
+      await submitPost("schedule", time);
+      document.getElementById("scheduleTimeInput").value = "";
+    };
+
+    updatePreview();
+    loadData();
+    loadMcpStatus();
+  </script>
+</body>
+</html>

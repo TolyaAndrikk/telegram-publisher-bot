@@ -1,0 +1,46 @@
+{
+  "name": "telegram-publisher-bot",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "dev": "tsx watch src/bot.ts",
+    "dev:worker": "tsx watch src/workers/delivery.worker.ts",
+    "build": "prisma generate && tsc -p tsconfig.json",
+    "start": "node dist/bot.js",
+    "start:web": "node dist/app.js",
+    "start:worker": "node dist/workers/delivery.worker.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "prisma:migrate:dev": "prisma migrate dev",
+    "prisma:migrate:deploy": "prisma migrate deploy",
+    "webhook:set": "tsx scripts/set-webhook.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.10.0",
+    "@prisma/client": "^7.10.0",
+    "bullmq": "^6.3.11",
+    "dotenv": "^18.0.6",
+    "express": "^5.3.0",
+    "fastify": "^5.12.5",
+    "grammy": "^1.46.0",
+    "ioredis": "^6.0.0",
+    "luxon": "^3.7.2",
+    "openai": "^7.59.0",
+    "pg": "^8.23.1",
+    "pino": "^10.4.0",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/luxon": "^3.7.6",
+    "@types/node": "^26.6.4",
+    "@types/pg": "^8.23.1",
+    "prisma": "^7.10.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
