@@ -192,6 +192,10 @@
       padding: 12px; border: 1px solid var(--border); background: var(--surface);
       margin-bottom: 8px; gap: 8px;
     }
+    .channel-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; }
+    .channel-card { border:1px solid var(--border); background:var(--surface); padding:12px; min-width:0; }
+    .channel-posts { margin-top:12px; border:1px solid var(--border); padding:12px; background:var(--surface); }
+    .channel-posts-title { font-size:11px; font-weight:800; letter-spacing:.7px; margin-bottom:10px; }
     .badge {
       display: inline-block; font-size: 9px; font-weight: 800; letter-spacing: 0.6px;
       padding: 2px 6px; border: 1px solid var(--border); color: var(--muted); margin-top: 4px;
@@ -340,6 +344,7 @@
     <div class="section" id="tab-channels">
       <div class="card-title"><span>КАНАЛИ ПІДКЛЮЧЕНІ В БОТІ</span></div>
       <div id="channelsList">Завантаження...</div>
+      <div id="channelPostsPanel" class="channel-posts" style="display:none;"></div>
 
       <div class="card" style="margin-top:12px;">
         <div class="card-title"><span>ШВИДКІ ДІЇ</span></div>
@@ -812,17 +817,52 @@
         el.innerHTML = "<div class='card'>Каналів ще немає. Підключи канал через кнопку нижче і натисни ОНОВИТИ.</div>";
         return;
       }
-      el.innerHTML = channels.map(ch => {
+      el.innerHTML = '<div class="channel-grid">' + channels.map((ch, index) => {
         const on = selectedChannelIds.has(ch.id);
+        const count = [...draftPostsCache, ...scheduledPostsCache, ...publishedPostsCache]
+          .filter(p => (p.channelIds || []).includes(ch.id)).length;
         return `
-          <div class="list-row">
-            <div>
-              <div><b>${ch.title}</b></div>
-              <div class="badge">${ch.status}</div>
+          <div class="channel-card">
+            <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">
+              <div style="min-width:0;">
+                <div style="font-size:13px;font-weight:800;overflow-wrap:anywhere;">${index + 1}. ${ch.title}</div>
+                <div class="badge">${ch.status}</div>
+                <div style="font-size:10px;color:var(--muted);margin-top:6px;">ПОСТІВ У БАЗІ: ${count}</div>
+              </div>
+              <button class="toggle ${on ? "on" : ""}" onclick="toggleCh('${ch.id}')">${on ? "ON" : "OFF"}</button>
             </div>
-            <button class="toggle ${on ? "on" : ""}" onclick="toggleCh('${ch.id}')">${on ? "ON" : "OFF"}</button>
+            <button class="btn btn-outline" style="margin-top:10px;" onclick="showChannelPosts('${ch.id}')">ПЕРЕГЛЯНУТИ ПОСТИ</button>
           </div>`;
-      }).join("");
+      }).join("") + '</div>';
+    };
+
+    window.showChannelPosts = (channelId) => {
+      const channel = channels.find(ch => ch.id === channelId);
+      const panel = document.getElementById("channelPostsPanel");
+      if (!channel || !panel) return;
+      const all = [
+        ...draftPostsCache.map(p => ({...p, bucket:"drafts"})),
+        ...scheduledPostsCache.map(p => ({...p, bucket:"scheduled"})),
+        ...publishedPostsCache.map(p => ({...p, bucket:"published"}))
+      ];
+      const posts = all.filter(p => (p.channelIds || []).includes(channelId));
+      const labels = {drafts:"ЧЕРНЕТКА",scheduled:"ЗАПЛАНОВАНО",published:"ОПУБЛІКОВАНО"};
+      panel.style.display = "block";
+      panel.innerHTML = `
+        <div class="channel-posts-title">ПОСТИ КАНАЛУ: ${channel.title}</div>
+        ${posts.length ? posts.map(p => {
+          const snippet = (p.text || "[Медіа]").replace(/<[^>]+>/g,"");
+          return `<div class="list-row">
+            <div style="min-width:0;flex:1;">
+              <div class="badge">${labels[p.bucket]} • ${p.source === "mcp" ? "CHATGPT" : p.source === "mono-app" ? "MONO" : "БОТ"}</div>
+              <div style="font-size:12px;margin-top:5px;overflow-wrap:anywhere;">${snippet.slice(0,180)}</div>
+              <div style="font-size:10px;color:var(--muted);margin-top:5px;">${p.scheduledAtText || p.publishedAtText || ""}</div>
+            </div>
+            <button class="toggle" onclick="loadIntoEditor('${p.publicId}','${p.bucket}')">В РЕДАКТОР</button>
+          </div>`;
+        }).join("") : '<div style="font-size:12px;color:var(--muted);">Для цього каналу поки немає постів із прив’язкою до нього.</div>'}
+        <button class="btn btn-outline" style="margin-top:8px;" onclick="document.getElementById('channelPostsPanel').style.display='none'">ЗАКРИТИ</button>`;
+      panel.scrollIntoView({behavior:"smooth",block:"nearest"});
     };
 
     window.toggleCh = (id) => {
