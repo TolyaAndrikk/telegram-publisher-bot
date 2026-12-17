@@ -446,6 +446,7 @@ export function startWebServer(bot: Bot) {
                 options: {
                   photoUrl: args.imageUrl || null,
                   source: "mcp",
+                  channelIds: targetChannels.map((c: any) => String(c.id)),
                   publishedAtText: new Date().toLocaleString("uk-UA", {
                     day: "2-digit",
                     month: "2-digit",
@@ -671,6 +672,10 @@ export function startWebServer(bot: Bot) {
         scheduledAtText: (p.options as any)?.scheduledAtText || "Без часу",
         publishedAtText: (p.options as any)?.publishedAtText || "",
         source: (p.options as any)?.source || "bot",
+        projectId: String(p.projectId),
+        channelIds: Array.isArray((p.options as any)?.channelIds)
+          ? (p.options as any).channelIds.map((id: any) => String(id))
+          : [],
         hasPhoto: Boolean(
           (p.options as any)?.photoId ||
             (p.options as any)?.photoBase64 ||
@@ -882,6 +887,7 @@ export function startWebServer(bot: Bot) {
           options: {
             buttons: cleanButtons,
             photoId: savedPhotoId,
+            channelIds: targetChannels.map((ch: any) => String(ch.id)),
             source: "mono-app",
             publishedAtText: new Date().toLocaleString("uk-UA", {
               day: "2-digit",
@@ -992,6 +998,7 @@ export function startWebServer(bot: Bot) {
           status: "PUBLISHED",
           options: {
             ...options,
+            channelIds: targets.map((ch: any) => String(ch.id)),
             publishedAtText: new Date().toLocaleString("uk-UA", {
               day: "2-digit",
               month: "2-digit",
